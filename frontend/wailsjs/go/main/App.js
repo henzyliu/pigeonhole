@@ -50,6 +50,10 @@ export function GetUpdateStatus() {
   return window['go']['main']['App']['GetUpdateStatus']();
 }
 
+export function GroupMembers(arg1) {
+  return window['go']['main']['App']['GroupMembers'](arg1);
+}
+
 export function InstallUpdate() {
   return window['go']['main']['App']['InstallUpdate']();
 }
@@ -88,6 +92,10 @@ export function OpenChat(arg1, arg2, arg3) {
 
 export function OpenMedia(arg1, arg2) {
   return window['go']['main']['App']['OpenMedia'](arg1, arg2);
+}
+
+export function OpenMemberChat(arg1, arg2) {
+  return window['go']['main']['App']['OpenMemberChat'](arg1, arg2);
 }
 
 export function OpenNotificationSettings() {

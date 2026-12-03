@@ -772,6 +772,17 @@ kbd {
 .shared-jump { font-size: 12px; flex-shrink: 0; opacity: 0; }
 .shared-row:hover .shared-jump, .shared-jump:focus-visible { opacity: 1; }
 
+/* Who's in a group. */
+.member-count { margin: 4px 8px 6px; font-size: 12px; }
+.member-row {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px;
+    border: none; border-radius: 10px; background: transparent; color: inherit; text-align: left;
+}
+.member-row .avatar-presence { background: var(--bg); }
+button.member-row:hover:not(:disabled), button.member-row:hover:not(:disabled) .avatar-presence { background: var(--bg-hover); }
+button.member-row .person-action { opacity: 0; }
+button.member-row:hover .person-action, button.member-row:focus-visible .person-action, button.member-row.opening .person-action { opacity: 1; }
+
 /* @mention suggestions, above the message box. */
 .mention-suggest {
     position: absolute; bottom: calc(100% - 4px); left: 64px; z-index: 20; margin: 0; padding: 4px; list-style: none;

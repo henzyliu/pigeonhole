@@ -26,6 +26,8 @@ export default function Thread(props: {
     signedOut: boolean;
     onSignIn: () => void;
     onSetHidden: (hidden: boolean) => Promise<void>;
+    // Shows another chat (a group member's).
+    onOpenChat: (roomId: string) => void;
     // A message to open the chat at (a search result), instead of the end.
     jumpTo?: string;
 }) {
@@ -513,7 +515,7 @@ export default function Thread(props: {
                         {props.seen && ` · ${props.seen.online ? 'online' : lastSeenText(props.seen.lastSeen)}`}
                     </div>
                 </div>
-                <button className={`icon-button thread-shared ${sharedOpen ? 'active' : ''}`} title="Photos, files and links in this chat"
+                <button className={`icon-button thread-shared ${sharedOpen ? 'active' : ''}`} title={`Photos, files${chat.isDm ? ' and links' : ', links and members'} in this chat`}
                         aria-label="Shared in this chat" aria-expanded={sharedOpen} onClick={() => setSharedOpen(o => !o)}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="3" y="4" width="18" height="16" rx="2"/>
@@ -671,7 +673,7 @@ export default function Thread(props: {
                 <button className="primary" onClick={send} disabled={!draft.trim()}>{editing ? 'Save' : 'Send'}</button>
             </div>
             {sharedOpen && (
-                <SharedPanel chat={chat} onClose={() => setSharedOpen(false)} onShowInChat={eventId => {
+                <SharedPanel chat={chat} onOpenChat={props.onOpenChat} onClose={() => setSharedOpen(false)} onShowInChat={eventId => {
                     setSharedOpen(false);
                     goTo(eventId);
                 }}/>

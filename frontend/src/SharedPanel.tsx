@@ -1,24 +1,33 @@
 import {UIEvent, useEffect, useRef, useState} from 'react';
+import Avatar from './Avatar';
 import {errorText, formatTime, Go, inbox} from './api';
 import {displayURL, openLink, splitLinks} from './links';
 import MediaViewer from './MediaViewer';
 import {useCloseOnEscape} from './shortcuts';
 
-type Kind = 'media' | 'files' | 'links';
+type SharedKind = 'media' | 'files' | 'links';
+type Kind = SharedKind | 'members';
 
 const TABS: {id: Kind; label: string}[] = [
     {id: 'media', label: 'Media'},
     {id: 'files', label: 'Files'},
     {id: 'links', label: 'Links'},
 ];
+const GROUP_TABS = [...TABS, {id: 'members' as Kind, label: 'Members'}];
 
 // Must match SharedPageSize in Go.
 const PAGE = 60;
 
 // The Shared panel: everything exchanged in a chat, by kind, newest first.
 // Photos open in the viewer; files open in their app; links in the
-// browser, and anything can be shown where it was sent.
-export default function SharedPanel(props: {chat: inbox.Chat; onShowInChat: (eventId: string) => void; onClose: () => void}) {
+// browser, and anything can be shown where it was sent. Groups also list
+// who's in them.
+export default function SharedPanel(props: {
+    chat: inbox.Chat;
+    onShowInChat: (eventId: string) => void;
+    onOpenChat: (roomId: string) => void;
+    onClose: () => void;
+}) {
     const [kind, setKind] = useState<Kind>('media');
     const [items, setItems] = useState<inbox.Message[] | null>(null);
     const [hasMore, setHasMore] = useState(false);
@@ -46,16 +55,18 @@ export default function SharedPanel(props: {chat: inbox.Chat; onShowInChat: (eve
 
     useEffect(() => {
         setItems(null);
-        load(0);
+        setError('');
+        if (kind === 'members') loadRef.current++; // drop whatever was loading
+        else load(0);
     }, [kind, props.chat.roomId]);
 
     const onScroll = (e: UIEvent<HTMLDivElement>) => {
         const el = e.currentTarget;
-        if (!loading && hasMore && el.scrollHeight - el.scrollTop - el.clientHeight < 300) load(items?.length ?? 0);
+        if (kind !== 'members' && !loading && hasMore && el.scrollHeight - el.scrollTop - el.clientHeight < 300) load(items?.length ?? 0);
     };
 
     const media = kind === 'media' ? (items ?? []).filter(m => m.mediaUrl) : [];
-    const empty = {media: 'No photos or videos yet.', files: 'No files yet.', links: 'No links yet.'}[kind];
+    const empty = kind === 'members' ? '' : {media: 'No photos or videos yet.', files: 'No files yet.', links: 'No links yet.'}[kind];
 
     return (
         <aside className="shared-panel" aria-label="Shared in this chat">
@@ -64,7 +75,7 @@ export default function SharedPanel(props: {chat: inbox.Chat; onShowInChat: (eve
                 <button className="icon-button" title="Close (Esc)" aria-label="Close" onClick={props.onClose}>✕</button>
             </div>
             <div className="tabs" role="tablist">
-                {TABS.map(t => (
+                {(props.chat.isDm ? TABS : GROUP_TABS).map(t => (
                     <button key={t.id} role="tab" aria-selected={kind === t.id}
                             className={`tab ${kind === t.id ? 'active' : ''}`} onClick={() => setKind(t.id)}>
                         <span className="tab-label">{t.label}</span>
@@ -73,7 +84,7 @@ export default function SharedPanel(props: {chat: inbox.Chat; onShowInChat: (eve
             </div>
             {error && <div className="banner error">{error}</div>}
             <div className="shared-body" onScroll={onScroll}>
-                {items === null && !error && <p className="muted shared-note">Loading…</p>}
+                {kind !== 'members' && items === null && !error && <p className="muted shared-note">Loading…</p>}
                 {items?.length === 0 && <p className="muted shared-note">{empty}</p>}
 
                 {kind === 'media' && media.length > 0 && (
@@ -118,11 +129,64 @@ export default function SharedPanel(props: {chat: inbox.Chat; onShowInChat: (eve
                     </div>
                 )))}
 
-                {loading && items !== null && <p className="muted shared-note">Loading…</p>}
+                {kind === 'members' && <Members chat={props.chat} onOpenChat={props.onOpenChat} onError={setError}/>}
+
+                {kind !== 'members' && loading && items !== null && <p className="muted shared-note">Loading…</p>}
             </div>
             {viewing >= 0 && media[viewing] && (
                 <MediaViewer items={media} index={viewing} onIndex={setViewing} onClose={() => setViewing(-1)}/>
             )}
         </aside>
     );
+}
+
+// Who's in a group: you, then everyone else by name.
+function Members(props: {chat: inbox.Chat; onOpenChat: (roomId: string) => void; onError: (error: string) => void}) {
+    const {chat} = props;
+    const [members, setMembers] = useState<inbox.Member[] | null>(null);
+    const [opening, setOpening] = useState('');
+
+    useEffect(() => {
+        let stale = false;
+        Go.GroupMembers(chat.roomId)
+            .then(m => !stale && setMembers(m ?? []))
+            .catch(e => !stale && props.onError(errorText(e)));
+        return () => {
+            stale = true;
+        };
+    }, [chat.roomId]);
+
+    const open = async (m: inbox.Member) => {
+        setOpening(m.userId);
+        props.onError('');
+        try {
+            props.onOpenChat(await Go.OpenMemberChat(chat.roomId, m.userId));
+        } catch (e) {
+            props.onError(errorText(e));
+        } finally {
+            setOpening('');
+        }
+    };
+
+    if (members === null) return <p className="muted shared-note">Loading…</p>;
+    const total = members.length + 1;
+    return <>
+        <p className="muted member-count">{total} {total === 1 ? 'person' : 'people'}</p>
+        <div className="member-row">
+            <Avatar name="You" size={36}/>
+            <span className="person-name">You</span>
+        </div>
+        {members.map(m => {
+            const who = <>
+                <Avatar name={m.name} src={m.avatar} size={36} presence={m.presence}/>
+                <span className="person-name" title={m.name}>{m.name}</span>
+            </>;
+            return m.canMessage
+                ? <button key={m.userId} className={`member-row ${opening === m.userId ? 'opening' : ''}`} disabled={!!opening} onClick={() => open(m)}>
+                    {who}
+                    <span className="muted person-action">{opening === m.userId ? 'Opening…' : 'Message'}</span>
+                </button>
+                : <div key={m.userId} className="member-row">{who}</div>;
+        })}
+    </>;
 }

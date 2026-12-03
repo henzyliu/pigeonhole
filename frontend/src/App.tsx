@@ -503,6 +503,7 @@ export default function App() {
                               seen={presence.whatsapp[selectedChat.roomId]}
                               signedOut={signedOutOf(accounts, selectedChat.network)}
                               onSignIn={() => openSignIn(selectedChat.network)}
+                              onOpenChat={openNewChat}
                               onSetHidden={hidden => setChatHidden(selectedChat.roomId, hidden)}/>
                     : <div className="empty-thread">
                         <p>Select a conversation</p>

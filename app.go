@@ -253,6 +253,16 @@ func (a *App) ChatMembers(roomID string) ([]inbox.Member, error) {
 	return a.svc.ChatMembers(a.ctx, roomID)
 }
 
+// GroupMembers lists who else is in a group, for its Members tab.
+func (a *App) GroupMembers(roomID string) ([]inbox.Member, error) {
+	return a.svc.GroupMembers(a.ctx, roomID)
+}
+
+// OpenMemberChat returns the one-to-one chat with someone in a group.
+func (a *App) OpenMemberChat(roomID, userID string) (string, error) {
+	return a.svc.OpenMemberChat(a.ctx, roomID, userID)
+}
+
 // SendFiles sends local files (from drag and drop) to a chat.
 func (a *App) SendFiles(roomID string, paths []string) error {
 	var errs []string

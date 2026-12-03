@@ -256,6 +256,7 @@ export namespace inbox {
 	    name: string;
 	    avatar: string;
 	    presence?: string;
+	    canMessage?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Member(source);
@@ -267,6 +268,7 @@ export namespace inbox {
 	        this.name = source["name"];
 	        this.avatar = source["avatar"];
 	        this.presence = source["presence"];
+	        this.canMessage = source["canMessage"];
 	    }
 	}
 	export class Mention {

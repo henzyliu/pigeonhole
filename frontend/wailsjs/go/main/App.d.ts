@@ -28,6 +28,8 @@ export function GetSettings():Promise<main.Settings>;
 
 export function GetUpdateStatus():Promise<main.UpdateStatus>;
 
+export function GroupMembers(arg1:string):Promise<Array<inbox.Member>>;
+
 export function InstallUpdate():Promise<void>;
 
 export function LoginFlows(arg1:string):Promise<Array<inbox.LoginFlow>>;
@@ -47,6 +49,8 @@ export function NotificationPermission():Promise<main.NotificationPermission>;
 export function OpenChat(arg1:string,arg2:string,arg3:string):Promise<string>;
 
 export function OpenMedia(arg1:string,arg2:string):Promise<void>;
+
+export function OpenMemberChat(arg1:string,arg2:string):Promise<string>;
 
 export function OpenNotificationSettings():Promise<void>;
 

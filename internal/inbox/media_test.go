@@ -703,6 +703,27 @@ func TestChatMembers(t *testing.T) {
 	}
 }
 
+// Someone you already have a chat with can be messaged from a group on any
+// network; a new chat can only be started where that's safe.
+func TestGroupMembers(t *testing.T) {
+	svc := newTestService(t)
+	ctx := context.Background()
+	roomID, _ := newPortal(t, svc, "whatsapp")
+	members, err := svc.GroupMembers(ctx, string(roomID))
+	if err != nil || len(members) != 1 || members[0].Name != "Bob" || members[0].CanMessage {
+		t.Fatalf("members: %+v, %v", members, err)
+	}
+	if room, err := svc.OpenMemberChat(ctx, string(roomID), members[0].UserID); err == nil {
+		t.Fatalf("shouldn't start a WhatsApp chat from a group, got %s", room)
+	}
+	if room, err := svc.OpenMemberChat(ctx, string(roomID), string(Me)); err == nil {
+		t.Fatalf("you aren't someone to message, got %s", room)
+	}
+	if canStartFromGroup("discord") || !canStartFromGroup("messenger") {
+		t.Fatal("chats can be started on Messenger, never with strangers on Discord")
+	}
+}
+
 // Placeholders for messages the bridge couldn't read are marked, with the
 // link it gives to see them on the network's website.
 func TestUnsupportedMessage(t *testing.T) {

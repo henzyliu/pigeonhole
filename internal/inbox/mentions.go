@@ -22,6 +22,9 @@ type Member struct {
 	Avatar string `json:"avatar"`
 	// Presence is a Discord friend's status ("online", "idle" or "dnd").
 	Presence string `json:"presence,omitempty"`
+	// CanMessage is whether a one-to-one chat with them can be opened; only
+	// filled in by GroupMembers.
+	CanMessage bool `json:"canMessage,omitempty"`
 }
 
 // Mention is a person picked from the @ suggestions, as "@Name" in the
