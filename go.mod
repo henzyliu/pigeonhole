@@ -94,6 +94,8 @@ require (
 
 replace github.com/imroc/req/v3 => github.com/beeper/req/v3 v3.0.0-20260925135712-b49593750e56
 
+replace go.mau.fi/mautrix-gmessages => ./third_party/mautrix-gmessages
+
 replace go.mau.fi/mautrix-meta => ./third_party/mautrix-meta
 
 replace go.mau.fi/mautrix-discord => ./third_party/mautrix-discord

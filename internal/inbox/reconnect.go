@@ -47,11 +47,26 @@ func (s *Service) Reconnect(reason string) bool {
 					s.Log.Error().Any("panic", err).Str("network", n.Name).Msg("Reconnecting failed")
 				}
 			}()
-			n.Bridge.ResetNetworkConnections()
+			n.resetOneAtATime(n.Bridge.ResetNetworkConnections)
 		}()
 	}
 	s.emit("inbox:accounts", nil)
 	return true
+}
+
+// resetOneAtATime runs reset after any reset already running, and skips it
+// if another is waiting already. Some bridges replace their connection on a
+// reset, and one that started while another was still going (the computer
+// can sleep halfway) could replace a connection without closing it, leaving
+// old ones running and fighting over the account.
+func (n *Network) resetOneAtATime(reset func()) {
+	if !n.resetQueued.CompareAndSwap(false, true) {
+		return
+	}
+	n.resetLock.Lock()
+	defer n.resetLock.Unlock()
+	n.resetQueued.Store(false)
+	reset()
 }
 
 // justConnectedWindow is how recently a network must have reconnected for

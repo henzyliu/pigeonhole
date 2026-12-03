@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -466,6 +468,39 @@ func TestReconnect(t *testing.T) {
 		t.Fatal("a second refresh straight away should be skipped")
 	}
 	time.Sleep(200 * time.Millisecond) // let the resets run
+}
+
+// Resets never overlap, and ones that pile up run just once more.
+func TestResetOneAtATime(t *testing.T) {
+	var n Network
+	var running, most, runs atomic.Int32
+	release := make(chan struct{})
+	reset := func() {
+		if now := running.Add(1); now > most.Load() {
+			most.Store(now)
+		}
+		runs.Add(1)
+		<-release
+		running.Add(-1)
+	}
+	var wg sync.WaitGroup
+	start := func() {
+		wg.Add(1)
+		go func() { defer wg.Done(); n.resetOneAtATime(reset) }()
+	}
+	start()
+	for runs.Load() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	for range 5 {
+		start()
+	}
+	time.Sleep(50 * time.Millisecond)
+	close(release)
+	wg.Wait()
+	if most.Load() != 1 || runs.Load() != 2 {
+		t.Fatalf("most at once %d, runs %d; want 1 and 2", most.Load(), runs.Load())
+	}
 }
 
 // After a wake-up, a network whose accounts all reconnected moments ago is

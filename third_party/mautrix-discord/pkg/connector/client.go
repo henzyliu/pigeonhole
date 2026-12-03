@@ -373,6 +373,11 @@ func (d *DiscordClient) connect(ctx context.Context) error {
 	// Pigeonhole: Start (and Stop in Disconnect) so a disconnected session's
 	// own reconnect loop can't log back in alongside its replacement.
 	err := d.Session.Start()
+	if errors.Is(err, discordgo.ErrWSAlreadyOpen) {
+		// The session's own reconnect loop got there first.
+		d.sendCurrentState(ctx)
+		return nil
+	}
 	if err != nil {
 		log.Err(err).Msg("Failed to connect to Discord")
 		return err

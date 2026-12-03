@@ -58,6 +58,24 @@ func (m *MetaClient) catchUpAfterDecryptFailure(chat types.JID) {
 	}()
 }
 
+// reloadForHistory reconnects from a freshly loaded page. The tokens on the
+// page go stale while the app stays open, and Meta then refuses the secure
+// history ("close and re-open your browser window"), so messages that
+// couldn't be decrypted stayed missing until the app was restarted. Chats
+// catch up on connecting; this one is also tried again afterwards.
+func (m *MetaClient) reloadForHistory(ctx context.Context, chat types.JID) {
+	if !m.canReconnect() || !m.reloadingForHistory.CompareAndSwap(false, true) {
+		return
+	}
+	zerolog.Ctx(ctx).Info().Msg("Secure history asked for a page reload, reconnecting")
+	// The fetch holds the chat's event lock, so this can't be waited for.
+	go func() {
+		defer m.reloadingForHistory.Store(false)
+		m.FullReconnect()
+		m.catchUpAfterDecryptFailure(chat)
+	}()
+}
+
 // checkThreadForGaps says whether to run catch-up for a recently active
 // encrypted chat that has nothing newer to fetch, once per connection, to
 // pick up messages that were missed earlier.

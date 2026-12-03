@@ -50,6 +50,7 @@ type MetaClient struct {
 	historyReadStates    *exsync.Map[int64, historyReadState]
 	decryptCatchups      *exsync.Set[string]
 	gapCheckedThreads    *exsync.Set[string]
+	reloadingForHistory  atomic.Bool
 	e2eeConns            connTracker
 	backfillLock         sync.Mutex
 	connectLock          sync.Mutex

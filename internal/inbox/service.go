@@ -44,6 +44,9 @@ type Network struct {
 	// a login before they've started, and the bridge then caches the user
 	// with no logins, so it starts up as if signed out.
 	started atomic.Bool
+	// reset keeps connection resets to one at a time; see resetOneAtATime.
+	resetLock   sync.Mutex
+	resetQueued atomic.Bool
 }
 
 // errStarting is returned for actions on a network that hasn't started yet.

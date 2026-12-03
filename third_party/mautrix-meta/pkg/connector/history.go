@@ -3,17 +3,19 @@ package connector
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
 	"time"
 
 	"github.com/rs/zerolog"
-	"go.mau.fi/whatsmeow/types"
+	waTypes "go.mau.fi/whatsmeow/types"
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/networkid"
 
 	"go.mau.fi/mautrix-meta/pkg/messagix/securehistory"
+	"go.mau.fi/mautrix-meta/pkg/messagix/types"
 	"go.mau.fi/mautrix-meta/pkg/metaid"
 )
 
@@ -100,8 +102,16 @@ func (m *MetaClient) fetchEncryptedHistory(ctx context.Context, params bridgev2.
 		}
 	}
 	chat := params.Portal.Metadata.(*metaid.PortalMetadata).JID(params.Portal.ID)
-	page, err := m.Client.GetSecureHistoryClient().FetchMessages(ctx, device, chat.User, true, timestamp, params.Count)
+	cli := m.Client
+	if cli == nil {
+		return nil, ErrNotConnected // Pigeonhole: reconnecting
+	}
+	page, err := cli.GetSecureHistoryClient().FetchMessages(ctx, device, chat.User, true, timestamp, params.Count)
 	if err != nil {
+		// Pigeonhole: the page's tokens have gone stale.
+		if errors.Is(err, types.ErrPleaseReloadPage) {
+			m.reloadForHistory(ctx, chat)
+		}
 		return nil, err
 	}
 	next := page.Range.Before
@@ -118,7 +128,7 @@ func (m *MetaClient) fetchEncryptedHistory(ctx context.Context, params bridgev2.
 		HasMore:  *page.Range.HasMoreBefore,
 		Forward:  params.Forward,
 	}
-	messages, err := page.Decrypt(device, chat.User, metaid.ParseUserLoginID(m.UserLogin.ID), chat.Server == types.GroupServer)
+	messages, err := page.Decrypt(device, chat.User, metaid.ParseUserLoginID(m.UserLogin.ID), chat.Server == waTypes.GroupServer)
 	if err != nil {
 		return nil, fmt.Errorf("failed to decrypt Messenger history: %w", err)
 	}
