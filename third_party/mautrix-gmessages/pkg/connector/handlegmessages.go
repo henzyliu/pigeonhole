@@ -454,6 +454,14 @@ func (gc *GMClient) handleSettings(ctx context.Context, settings *gmproto.Settin
 }
 
 func (gc *GMClient) invalidateSession(ctx context.Context, state status.BridgeState, deletePairing, deleteCookies bool) {
+	// Pigeonhole: logging out clears the session, and Google's "logged out"
+	// event for that unpair arrives a few seconds later. There's nothing
+	// left to invalidate then; going on would dereference the nil session
+	// (crashing the app) and save the deleted login back.
+	if gc.Meta.Session == nil {
+		zerolog.Ctx(ctx).Debug().Msg("Session already cleared, not invalidating it again")
+		return
+	}
 	if deletePairing && deleteCookies {
 		gc.Meta.Session = nil
 	} else if deletePairing {

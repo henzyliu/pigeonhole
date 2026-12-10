@@ -248,6 +248,11 @@ func (gc *GMClient) LogoutRemote(ctx context.Context) {
 		}
 	}
 	gc.Disconnect()
+	// Pigeonhole: the old client can still deliver events (such as Google's
+	// confirmation of this unpair) after we've let go of it.
+	if cli := gc.Client; cli != nil {
+		cli.SetEventHandler(nil)
+	}
 	gc.Meta.Session = nil
 	gc.Client = nil
 }
